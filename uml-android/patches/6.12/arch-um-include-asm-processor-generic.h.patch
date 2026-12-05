@@ -1,0 +1,21 @@
+--- a/arch/um/include/asm/processor-generic.h
++++ b/arch/um/include/asm/processor-generic.h
+@@ -63,7 +63,7 @@
+ /* This decides where the kernel will search for a free chunk of vm
+  * space during mmap's.
+  */
+-#define TASK_UNMAPPED_BASE	(0x40000000)
++#define TASK_UNMAPPED_BASE	(0x1000000000UL)
+ 
+ extern void start_thread(struct pt_regs *regs, unsigned long entry, 
+ 			 unsigned long stack);
+@@ -88,3 +88,9 @@
+ extern unsigned long __get_wchan(struct task_struct *p);
+ 
+ #endif
++
++/*
++ * Android ART keeps 32-bit-safe bookkeeping and breaks if a mapping lands
++ * above 4GB. Cap the top-down mmap search below 4GB.
++ */
++#define arch_get_mmap_base(addr, base) 	min_t(unsigned long, (base), 0xF8000000UL)

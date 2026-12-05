@@ -1,0 +1,16 @@
+--- a/arch/um/kernel/reboot.c
++++ b/arch/um/kernel/reboot.c
+@@ -45,8 +45,12 @@
+ 
+ void machine_restart(char * __unused)
+ {
++	printk(KERN_ERR "UML: machine_restart intercepted cmd=%s\n", __unused ? __unused : "(null)");
+ 	uml_cleanup();
+-	reboot_skas();
++	for (;;) {
++		extern void os_idle_sleep(void);
++		os_idle_sleep();
++	}
+ }
+ 
+ void machine_power_off(void)

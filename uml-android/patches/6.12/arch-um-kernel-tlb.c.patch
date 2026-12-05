@@ -1,0 +1,18 @@
+--- a/arch/um/kernel/tlb.c
++++ b/arch/um/kernel/tlb.c
+@@ -227,6 +227,15 @@
+ 	struct vm_area_struct *vma;
+ 	VMA_ITERATOR(vmi, mm, 0);
+ 
++	/*
++	 * The address space is going away (exit_mmap()): there is no other
++	 * user left to observe stale translations, and the maple tree may
++	 * already be in an inconsistent state while it is torn down.
++	 * This mirrors the check in flush_tlb_all().
++	 */
++	if (atomic_read(&mm->mm_users) == 0)
++		return;
++
+ 	for_each_vma(vmi, vma)
+ 		um_tlb_mark_sync(mm, vma->vm_start, vma->vm_end);
+ }

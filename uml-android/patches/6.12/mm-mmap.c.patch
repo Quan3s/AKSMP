@@ -1,0 +1,74 @@
+--- a/mm/mmap.c
++++ b/mm/mmap.c
+@@ -772,6 +772,35 @@
+ 
+ 	if (flags & MAP_FIXED)
+ 		return addr;
++#ifdef CONFIG_UML
++	/*
++	 * UML x86_64 runs on the generic mmap layout, which ignores MAP_32BIT.
++	 * Android's ART asks for low_4gb mappings with MAP_32BIT and relies on
++	 * x86_64's "first 31 bits" placement for its 32-bit-safe bookkeeping.
++	 */
++	if (flags & MAP_32BIT) {
++		/*
++		 * UML keeps native kernel mappings inside the guest address
++		 * space, so the classic x86 playground at [1G, 2G) can be
++		 * occupied.  ART only needs the mapping below 4G for its
++		 * 32-bit-safe bookkeeping, so allocate in [2G, 4G) instead.
++		 */
++		if (addr) {
++			addr = PAGE_ALIGN(addr);
++			vma = find_vma_prev(mm, addr, &prev);
++			if (0x80000000UL - len >= addr && addr >= mmap_min_addr &&
++			    (!vma || addr + len <= vm_start_gap(vma)) &&
++			    (!prev || addr >= vm_end_gap(prev)))
++				return addr;
++		}
++		info.flags = 0;
++		info.length = len;
++		info.low_limit = 0x40000000UL;
++		info.high_limit = 0x80000000UL;
++		info.start_gap = stack_guard_placement(vm_flags);
++		return vm_unmapped_area(&info);
++	}
++#endif
+ 
+ 	if (addr) {
+ 		addr = PAGE_ALIGN(addr);
+@@ -820,6 +849,35 @@
+ 
+ 	if (flags & MAP_FIXED)
+ 		return addr;
++#ifdef CONFIG_UML
++	/*
++	 * UML x86_64 runs on the generic mmap layout, which ignores MAP_32BIT.
++	 * Android's ART asks for low_4gb mappings with MAP_32BIT and relies on
++	 * x86_64's "first 31 bits" placement for its 32-bit-safe bookkeeping.
++	 */
++	if (flags & MAP_32BIT) {
++		/*
++		 * UML keeps native kernel mappings inside the guest address
++		 * space, so the classic x86 playground at [1G, 2G) can be
++		 * occupied.  ART only needs the mapping below 4G for its
++		 * 32-bit-safe bookkeeping, so allocate in [2G, 4G) instead.
++		 */
++		if (addr) {
++			addr = PAGE_ALIGN(addr);
++			vma = find_vma_prev(mm, addr, &prev);
++			if (0x80000000UL - len >= addr && addr >= mmap_min_addr &&
++			    (!vma || addr + len <= vm_start_gap(vma)) &&
++			    (!prev || addr >= vm_end_gap(prev)))
++				return addr;
++		}
++		info.flags = 0;
++		info.length = len;
++		info.low_limit = 0x40000000UL;
++		info.high_limit = 0x80000000UL;
++		info.start_gap = stack_guard_placement(vm_flags);
++		return vm_unmapped_area(&info);
++	}
++#endif
+ 
+ 	/* requesting a specific address */
+ 	if (addr) {
