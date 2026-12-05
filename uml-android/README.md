@@ -47,6 +47,23 @@ UML kernel.
 - Log: `init: processing action (sys.boot_completed=1 ...)`.
 - Known remaining noise: Bluetooth HAL/services abort; not fatal for boot.
 
+## SMP on Linux 6.19.14 (branch `smp`)
+
+Linux 6.19 finally supports UML SMP upstream (`CONFIG_SMP`, `ncpus=`,
+`arch/um/kernel/smp.c`). The five 6.12 patches were exported to
+`patches/6.12/` and all applied cleanly on 6.19.14 (only line offsets, no
+conflicts), so none of them is obsolete upstream. Build with `CONFIG_SMP=y`,
+`NR_CPUS=4`, then:
+
+- `ncpus=1`: Android boots, `sys.boot_completed=1`.
+- `ncpus=2 seccomp=on`: Android boots, `sys.boot_completed=1`;
+  inside Android `/proc/cpuinfo` has 2 processors, `nproc` is 2 and
+  `/sys/devices/system/cpu/online` is `0-1`. No kernel panic, no random
+  segfault observed; only the known Bluetooth HAL crashes remain.
+
+Images: `r14-64.img` stays the 6.12/stable image and
+`r14-64-619.img` is the 6.19 SMP test copy.
+
 ## Notes
 
 The journey needed real UML fixes, not just Android tweaks: bitmap sysctls,
